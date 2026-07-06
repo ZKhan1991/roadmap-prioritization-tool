@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tabs — Roadmap Initiative Prioritization Calculator</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+    --text:#e7e9ee; --muted:#9aa3b2; --accent:#5b8cff; --accent2:#3a6ad4;
+    --green:#37c97a; --blue:#5b8cff; --amber:#e8b339; --red:#e8625a; --gray:#6b7280;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.45;font-size:14px}
+  header{padding:22px 26px;border-bottom:1px solid var(--line);background:var(--panel)}
+  h1{margin:0 0 6px;font-size:20px;font-weight:650}
+  .sub{color:var(--muted);font-size:13px;max-width:820px;margin-bottom:12px}
+  .weights{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:4px 11px;font-size:12px;color:var(--muted)}
+  .chip b{color:var(--text)}
+  .chip.divisor{border-color:#4a5568}
+
+  /* Layout */
+  .wrap{max-width:1100px;margin:0 auto;padding:22px 26px}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  button{font-family:inherit;font-size:13px;cursor:pointer;border-radius:8px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--text);padding:8px 14px;transition:.15s}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent2);border-color:var(--accent2)}
+  button.primary:hover{background:var(--accent)}
+  button.ghost{background:transparent}
+  button.danger:hover{border-color:var(--red);color:var(--red)}
+
+  /* Feature card */
+  .feature{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:18px;overflow:hidden}
+  .fhead{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--panel2);border-bottom:1px solid var(--line)}
+  .fhead input.fname{flex:1;font-size:15px;font-weight:600}
+  .badge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:6px;white-space:nowrap}
+  .b-mvp{background:rgba(55,201,122,.15);color:var(--green);border:1px solid rgba(55,201,122,.4)}
+  .b-v11{background:rgba(91,140,255,.15);color:var(--blue);border:1px solid rgba(91,140,255,.4)}
+  .b-back{background:rgba(232,179,57,.15);color:var(--amber);border:1px solid rgba(232,179,57,.4)}
+  .b-decl{background:rgba(232,98,90,.15);color:var(--red);border:1px solid rgba(232,98,90,.4)}
+  .score-pill{display:flex;flex-direction:column;align-items:center;background:var(--bg);border-radius:8px;padding:4px 12px;min-width:68px;text-align:center}
+  .score-pill .ps{font-size:18px;font-weight:700;line-height:1.2}
+  .score-pill .vs{font-size:10px;color:var(--muted);margin-top:1px}
+
+  .fbody{padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .col{display:flex;flex-direction:column;gap:14px}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:500}
+  input[type=text],input[type=number],textarea,select{width:100%;background:var(--bg);border:1px solid var(--line);
+    color:var(--text);border-radius:7px;padding:8px 10px;font-family:inherit;font-size:13px}
+  textarea{resize:vertical;min-height:46px}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
+  .field{margin:0}
+  .secttl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin-bottom:6px}
+  .note{font-size:12px;color:var(--muted);margin-top:8px}
+
+  /* Selects */
+  .factor-group{display:flex;flex-direction:column;gap:10px}
+  .factor-row{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  .factor-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:5px}
+  .factor-label span{color:var(--text);font-weight:600;text-transform:none;letter-spacing:0;font-size:12px}
+  .factor-row select{margin:0}
+  .factor-row.cost-row{border-color:#4a5568}
+  .factor-row.cost-row .factor-label{color:#60a5fa}
+
+  /* Breakdown */
+  .breakdown{grid-column:1 / -1;border-top:1px solid var(--line);padding-top:14px;margin-top:2px}
+  table.bd{width:100%;border-collapse:collapse;font-size:13px}
+  table.bd th,table.bd td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line)}
+  table.bd th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  table.bd td.num{text-align:right;font-variant-numeric:tabular-nums}
+  table.bd tr.subtotal td{border-top:1px solid var(--line);border-bottom:2px solid var(--line)}
+  table.bd tr.final td{background:rgba(255,255,255,.03)}
+  .raw{display:inline-block;min-width:20px;text-align:center;font-weight:600}
+  .score-box{display:inline-flex;flex-direction:column;align-items:flex-end}
+  .score-box .ps2{font-size:16px;font-weight:700}
+  .score-box .vs2{font-size:11px;color:var(--muted)}
+
+  /* Merchant ACV table */
+  table.mtbl{width:100%;border-collapse:collapse;font-size:13px}
+  table.mtbl th,table.mtbl td{text-align:left;padding:5px 9px;border-bottom:1px solid var(--line)}
+  table.mtbl th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  table.mtbl td.num,table.mtbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+  table.mtbl tr.mtot td{border-top:1px solid var(--line);border-bottom:none;padding-top:7px}
+
+  /* Summary */
+  .summary{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-top:8px}
+  .summary h2{margin:0 0 14px;font-size:16px}
+  table.rank{width:100%;border-collapse:collapse;font-size:13px}
+  table.rank th,table.rank td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+  table.rank th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  table.rank td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .empty{color:var(--muted);text-align:center;padding:30px}
+  .hint{font-size:11px;color:var(--muted);margin-top:3px}
+
+  @media(max-width:780px){.fbody{grid-template-columns:1fr}}
+  @media print{
+    body{background:#fff;color:#000}
+    .toolbar,.fhead button,.addm,.del{display:none}
+    .feature,.summary{border-color:#bbb;break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tabs — Roadmap Initiative Prioritization Calculator</h1>
+  <div class="sub">Scores candidate roadmap initiatives against the Tabs Prioritization Framework. Rate each initiative on Reach, Upmarket Potential, and Differentiation; the value score, priority score, and decision are derived automatically. Legal/compliance and security items bypass scoring — route them straight to engineering.</div>
+  <div class="weights">
+    <span class="chip">Reach <b>40%</b></span>
+    <span class="chip">Upmarket potential <b>30%</b></span>
+    <span class="chip">Differentiation <b>30%</b></span>
+    <span class="chip divisor">Cost <b>÷ (6 − Cost)</b></span>
+    <span class="chip">Max score <b>5.0</b></span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="toolbar">
+    <button class="primary" onclick="addFeature()">+ Add initiative</button>
+    <button class="ghost" onclick="loadExample()">Load Q3 billing projects (A–J)</button>
+    <button class="ghost" onclick="window.print()">Print / PDF</button>
+    <button class="ghost danger" onclick="clearAll()">Clear all</button>
+  </div>
+
+  <div id="features"></div>
+
+  <div class="summary">
+    <h2>Ranked summary</h2>
+    <div id="rank"></div>
+  </div>
+</div>
+
+<script>
+// ── Framework logic ────────────────────────────────────────────────────────
+
+// Value Score = (Reach × 0.40) + (Upmarket × 0.30) + (Differentiation × 0.30)
+// Priority Score = Value Score ÷ (6 − Cost)
+function compute(f){
+  const reachRaw   = Number(f.reach   || 1);
+  const upmarketRaw= Number(f.upmarket|| 1);
+  const diffRaw    = Number(f.diff    || 1);
+  const costRaw    = Number(f.cost    || 3);
+  const valueScore = reachRaw*0.40 + upmarketRaw*0.30 + diffRaw*0.30;
+  const costDivisor = 6 - costRaw;
+  const priorityScore = valueScore / costDivisor;
+  return { reachRaw, upmarketRaw, diffRaw, costRaw, valueScore, priorityScore };
+}
+
+function decisionFor(ps){
+  if(ps >= 4.0) return {label:'This quarter', cls:'b-mvp'};
+  if(ps >= 3.0) return {label:'Next quarter', cls:'b-v11'};
+  if(ps >= 2.0) return {label:'Backlog',      cls:'b-back'};
+  return               {label:'Decline',      cls:'b-decl'};
+}
+
+// ── State ──────────────────────────────────────────────────────────────────
+
+let features = [];
+let uid = 1;
+
+function blankFeature(){
+  return {
+    id: uid++, name:'', desc:'',
+    reach:'3', upmarket:'1', diff:'1', cost:'3',
+    engReviewer:'', merchants:[], totalAcv:''
+  };
+}
+
+// Renders the requesting-merchants list, one merchant + ACV per row.
+function merchantsTableHtml(f){
+  const ms = f.merchants || [];
+  if(ms.length===0){
+    return '<div class="note">No merchant ACVs attributed.</div>';
+  }
+  return `<table class="mtbl">
+    <tr><th>Merchant</th><th class="num">ACV</th></tr>
+    ${ms.map(m=>`<tr><td>${esc(m.n)}</td><td class="num">${esc(m.acv)}</td></tr>`).join('')}
+    ${f.totalAcv?`<tr class="mtot"><td><b>Total (${ms.length})</b></td><td class="num"><b>${esc(f.totalAcv)}</b></td></tr>`:''}
+  </table>`;
+}
+
+// ── Select option sets ─────────────────────────────────────────────────────
+
+const REACH_OPTS = [
+  {v:'5', t:'5 — Platform-wide improvement or default behavior change that benefits most of the base'},
+  {v:'4', t:'4 — Benefits a large cohort (~20+ merchants) or meaningfully reduces support/ops load across the board'},
+  {v:'3', t:'3 — Benefits a meaningful subset (~5–20 merchants) or a clear segment'},
+  {v:'2', t:'2 — Benefits a small number of merchants (2–4) beyond the requestor'},
+  {v:'1', t:'1 — Single-merchant customization or edge case'},
+];
+const UPMARKET_OPTS = [
+  {v:'5', t:'5 — Required to close/protect $100K+ ACV deals; blocker in multiple active opps or a top closed-lost driver'},
+  {v:'4', t:'4 — Frequently in $50K–$100K ACV deals; materially improves win rate or reduces churn at that tier'},
+  {v:'3', t:'3 — Relevant to current ~$35K ACV base; protects existing merchants or supports renewals'},
+  {v:'2', t:'2 — Nice-to-have for existing merchants; no clear deal attribution'},
+  {v:'1', t:'1 — No revenue signal; internal or operational benefit only'},
+];
+const DIFF_OPTS = [
+  {v:'5', t:"5 — Leverages Tabs' unique data model / AI in a way point solutions structurally can't match; raises switching cost"},
+  {v:'4', t:'4 — Deepens an area where Tabs already leads (complex billing, rev rec depth); costly for competitors to follow'},
+  {v:'3', t:'3 — Improves an area where Tabs is competitive but not unique; defensible but replicable'},
+  {v:'2', t:'2 — Broadly available in the market; table stakes for the category'},
+  {v:'1', t:'1 — Commodity feature; no differentiation signal'},
+];
+const COST_OPTS = [
+  {v:'5', t:'5 — ≤ 1 week'},
+  {v:'4', t:'4 — 1–2 weeks'},
+  {v:'3', t:'3 — 3–4 weeks'},
+  {v:'2', t:'2 — 4–8 weeks'},
+  {v:'1', t:'1 — > 8 weeks or requires architectural change'},
+];
+
+function selectHtml(fid, field, val, opts){
+  return `<select onchange="upd(${fid},'${field}',this.value)">
+    ${opts.map(o=>`<option value="${o.v}" ${val===o.v?'selected':''}>${esc(o.t)}</option>`).join('')}
+  </select>`;
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+
+function render(){
+  const host = document.getElementById('features');
+  host.innerHTML = '';
+  if(features.length===0){
+    host.innerHTML='<div class="empty">No initiatives yet. Click <b>+ Add initiative</b> or <b>Load example</b>.</div>';
+  }
+  features.forEach(f=>host.appendChild(featureEl(f)));
+  renderRank();
+  persist();
+}
+
+function featureEl(f){
+  const c = compute(f);
+  const d = decisionFor(c.priorityScore);
+  const el = document.createElement('div');
+  el.className = 'feature';
+
+  el.innerHTML = `
+    <div class="fhead">
+      <input class="fname" type="text" placeholder="Initiative name" value="${esc(f.name)}" oninput="upd(${f.id},'name',this.value)">
+      <div class="score-pill">
+        <span class="ps">${c.priorityScore.toFixed(2)}</span>
+        <span class="vs">value ${c.valueScore.toFixed(2)}</span>
+      </div>
+      <span class="badge ${d.cls}">${d.label}</span>
+      <button class="danger del" onclick="removeFeature(${f.id})">Delete</button>
+    </div>
+
+    <div class="fbody">
+      <!-- Left column -->
+      <div class="col">
+        <div class="field">
+          <label>Description</label>
+          <textarea oninput="upd(${f.id},'desc',this.value)" placeholder="What is the initiative and what outcome does it drive?">${esc(f.desc)}</textarea>
+        </div>
+
+        <div class="field">
+          <label>Eng reviewer</label>
+          <input type="text" placeholder="EM / TL name" value="${esc(f.engReviewer)}" oninput="upd(${f.id},'engReviewer',this.value)">
+        </div>
+        <div class="field">
+          <label>Requesting merchants &amp; ACV</label>
+          ${merchantsTableHtml(f)}
+        </div>
+      </div>
+
+      <!-- Right column -->
+      <div class="col">
+        <div class="factor-group">
+          <div class="factor-row">
+            <div class="factor-label">Factor 1 — <span>Reach (40%)</span></div>
+            ${selectHtml(f.id,'reach',f.reach,REACH_OPTS)}
+          </div>
+          <div class="factor-row">
+            <div class="factor-label">Factor 2 — <span>Upmarket potential (30%)</span></div>
+            ${selectHtml(f.id,'upmarket',f.upmarket,UPMARKET_OPTS)}
+          </div>
+          <div class="factor-row">
+            <div class="factor-label">Factor 3 — <span>Differentiation (30%)</span></div>
+            ${selectHtml(f.id,'diff',f.diff,DIFF_OPTS)}
+          </div>
+          <div class="factor-row cost-row">
+            <div class="factor-label">Cost — <span>build effort in dev-weeks (divisor)</span></div>
+            ${selectHtml(f.id,'cost',f.cost,COST_OPTS)}
+            <div class="hint" style="margin-top:6px">Provided by the EM/TL. Higher score = lower cost. Inverted via (6 − Cost).</div>
+          </div>
+        </div>
+      </div>
+
+      ${breakdownEl(f,c)}
+    </div>`;
+  return el;
+}
+
+function breakdownEl(f,c){
+  const divisor = 6 - c.costRaw;
+  return `<div class="breakdown">
+    <table class="bd">
+      <tr>
+        <th>Factor</th>
+        <th>Raw</th>
+        <th class="num">Weight</th>
+        <th class="num">Weighted</th>
+      </tr>
+      <tr>
+        <td>Reach</td>
+        <td><span class="raw">${c.reachRaw}</span></td>
+        <td class="num">0.40</td>
+        <td class="num">${(c.reachRaw*0.40).toFixed(2)}</td>
+      </tr>
+      <tr>
+        <td>Upmarket potential</td>
+        <td><span class="raw">${c.upmarketRaw}</span></td>
+        <td class="num">0.30</td>
+        <td class="num">${(c.upmarketRaw*0.30).toFixed(2)}</td>
+      </tr>
+      <tr>
+        <td>Differentiation</td>
+        <td><span class="raw">${c.diffRaw}</span></td>
+        <td class="num">0.30</td>
+        <td class="num">${(c.diffRaw*0.30).toFixed(2)}</td>
+      </tr>
+      <tr class="subtotal">
+        <td><b>Value Score</b></td>
+        <td></td>
+        <td class="num" style="color:var(--muted);font-size:12px">sum</td>
+        <td class="num"><b>${c.valueScore.toFixed(2)}</b></td>
+      </tr>
+      <tr>
+        <td>Cost (build effort) <span style="color:var(--muted);font-size:11px">— divisor: 6 − ${c.costRaw} = ${divisor}</span></td>
+        <td><span class="raw">${c.costRaw}</span></td>
+        <td class="num" style="color:var(--muted);font-size:12px">÷ ${divisor}</td>
+        <td class="num">&nbsp;</td>
+      </tr>
+      <tr class="final">
+        <td><b>Priority Score</b> <span style="color:var(--muted);font-size:11px">= ${c.valueScore.toFixed(2)} ÷ ${divisor}</span></td>
+        <td></td>
+        <td></td>
+        <td class="num">
+          <div class="score-box">
+            <span class="ps2">${c.priorityScore.toFixed(2)}</span>
+          </div>
+        </td>
+      </tr>
+    </table>
+  </div>`;
+}
+
+function renderRank(){
+  const host = document.getElementById('rank');
+  const rows = features.filter(f=>f.name.trim()!=='').map(f=>({f,c:compute(f)}));
+  if(rows.length===0){
+    host.innerHTML='<div class="empty">Add and name initiatives to see the ranking.</div>';
+    return;
+  }
+  rows.sort((a,b)=>b.c.priorityScore-a.c.priorityScore);
+  host.innerHTML = `<table class="rank">
+    <tr>
+      <th>#</th>
+      <th>Initiative</th>
+      <th class="num">Value Score</th>
+      <th class="num">Priority Score</th>
+      <th>Decision</th>
+    </tr>
+    ${rows.map((r,i)=>{
+      const d=decisionFor(r.c.priorityScore);
+      return `<tr>
+        <td>${i+1}</td>
+        <td>${esc(r.f.name)}</td>
+        <td class="num">${r.c.valueScore.toFixed(2)}</td>
+        <td class="num"><b>${r.c.priorityScore.toFixed(2)}</b></td>
+        <td><span class="badge ${d.cls}">${d.label}</span></td>
+      </tr>`;
+    }).join('')}
+  </table>`;
+}
+
+// ── Mutations ──────────────────────────────────────────────────────────────
+
+function upd(id,k,v){ const f=features.find(x=>x.id===id); if(!f)return; f[k]=v; render(); }
+function addFeature(){ features.push(blankFeature()); render(); }
+function removeFeature(id){ features=features.filter(x=>x.id!==id); render(); }
+function clearAll(){ if(confirm('Remove all initiatives?')){ features=[]; render(); } }
+
+// ── Persistence ────────────────────────────────────────────────────────────
+
+const KEY='tabsPrioritizer_v4';
+function persist(){ try{ localStorage.setItem(KEY,JSON.stringify({uid,features})); }catch(e){} }
+function restore(){
+  try{
+    const d=JSON.parse(localStorage.getItem(KEY));
+    if(d&&d.features){ features=d.features; uid=d.uid||features.length+1; }
+  }catch(e){}
+}
+function esc(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ── Example ────────────────────────────────────────────────────────────────
+
+function loadExample(){
+  features = [
+    {
+      id:uid++, name:'A. Seat-Based Amendments',
+      desc:'Close seat-based gaps: price amendments (truncate + recreate in Garage), agent/BPO seat-adds, CPQ→seat-based API path, and native seat-based minimum commitments.',
+      reach:'4', upmarket:'5', diff:'4', cost:'2',
+      engReviewer:'', totalAcv:'$460.4K',
+      merchants:[
+        {n:'DeepScribe', acv:'$165K'}, {n:'Findem', acv:'$63K'}, {n:'Rogo', acv:'$62K'},
+        {n:'Uncountable', acv:'$38.5K'}, {n:'QuotaPath', acv:'$38.4K'}, {n:'Cube', acv:'$36.7K'},
+        {n:'Avatar', acv:'$32.8K'}, {n:'WorkShield', acv:'$24K'}
+      ]
+    },
+    {
+      id:uid++, name:'B. Email Branding / Whitelabel',
+      desc:'Merchant-branded, fully customizable invoice/payment emails (logo, spacing/rendering fixes, custom copy). Anchor REQ-269 + REQ-79.',
+      reach:'5', upmarket:'5', diff:'2', cost:'3',
+      engReviewer:'', totalAcv:'$400.4K',
+      merchants:[
+        {n:'Planet DDS', acv:'$115K'}, {n:'Payrails', acv:'$75K'}, {n:'RevParts', acv:'$54K'},
+        {n:'Abacum', acv:'$45K'}, {n:'Chalk', acv:'$41.7K'}, {n:'TestParty', acv:'$31.7K'},
+        {n:'Eisen', acv:'$25K'}, {n:'Coram AI', acv:'$13K'}
+      ]
+    },
+    {
+      id:uid++, name:'C. Credit Memo Quality',
+      desc:'Manual tax override on CMs (3 flavors), exportable CMs w/ status/applied-invoice/reason, invoice net-balance-after-CM view. REQ-168 / REQ-232.',
+      reach:'3', upmarket:'4', diff:'4', cost:'2',
+      engReviewer:'', totalAcv:'$324K',
+      merchants:[
+        {n:'Luxury Presence', acv:'$90K'}, {n:'Blumira', acv:'$65K'}, {n:'RevParts', acv:'$54K'},
+        {n:'Motivity', acv:'$38K'}, {n:'Anrok', acv:'$33K'}, {n:'Cursor', acv:'$24K'},
+        {n:'Attentive', acv:'$20K'}
+      ]
+    },
+    {
+      id:uid++, name:'D. Invoice Page Refresh',
+      desc:'Invoices-page overhaul bundling filtering, revert-to-draft, bill-to-merchant, bulk invoice date change, and exclude-$0-from-send-all-drafts.',
+      reach:'4', upmarket:'3', diff:'2', cost:'2',
+      engReviewer:'', totalAcv:'$317K',
+      merchants:[
+        {n:'Payrails', acv:'$75K'}, {n:'2X', acv:'$66.8K'}, {n:'Xeal', acv:'$48K'},
+        {n:'AirOps', acv:'$35K'}, {n:'TestParty', acv:'$31.7K'}, {n:'Supermove', acv:'$30K'},
+        {n:'Bolster', acv:'$17.5K'}, {n:'Coram AI', acv:'$13K'}
+      ]
+    },
+    {
+      id:uid++, name:'E. Email Controls',
+      desc:'Bad-debt email suppression, per-email-type opt-in/out settings, bounced-email alerting + change recipient/resend in closed period (REQ-114), email of all outstanding invoices.',
+      reach:'4', upmarket:'3', diff:'2', cost:'3',
+      engReviewer:'', totalAcv:'$240.7K',
+      merchants:[
+        {n:'dscout', acv:'$60K'}, {n:'QuotaPath', acv:'$38.4K'}, {n:'AirOps', acv:'$35K'},
+        {n:'Polly', acv:'$28K'}, {n:'Taktile', acv:'$25K'}, {n:'Flytech Legal', acv:'$24K'},
+        {n:'Groundswell', acv:'$15.3K'}, {n:'Regard', acv:'$15K'}
+      ]
+    },
+    {
+      id:uid++, name:'F. Milestone Billing',
+      desc:'Milestone events as invoice triggers ("pending activation" state; fire on go-live / %-complete / close). Scoped to invoice-triggering; recognition split with revenue team.',
+      reach:'2', upmarket:'5', diff:'4', cost:'2',
+      engReviewer:'', totalAcv:'$235K',
+      merchants:[
+        {n:'Glooko', acv:'$100K'}, {n:'Watershed', acv:'$85K'}, {n:'HUMAN', acv:'$50K'}
+      ]
+    },
+    {
+      id:uid++, name:'G. Open / Close Periods in Merchant App',
+      desc:'Self-serve open/close of accounting periods in the merchant app; warn on invoice date in a closed period before send (REQ-119).',
+      reach:'3', upmarket:'4', diff:'3', cost:'3',
+      engReviewer:'', totalAcv:'$230.95K',
+      merchants:[
+        {n:'Meter', acv:'$75K'}, {n:'2X', acv:'$66.8K'}, {n:'Assort Health', acv:'$43.2K'},
+        {n:'Taktile', acv:'$25K'}, {n:'APIsec', acv:'$21K'}
+      ]
+    },
+    {
+      id:uid++, name:'H. Tax',
+      desc:'International withholding tax; send tax-exempt customers to Avalara for reporting.',
+      reach:'2', upmarket:'3', diff:'4', cost:'2',
+      engReviewer:'', totalAcv:'$105.3K',
+      merchants:[
+        {n:'Plume', acv:'$63K'}, {n:'Medicom', acv:'$42.3K'}
+      ]
+    },
+    {
+      id:uid++, name:'I. Consolidated Invoicing',
+      desc:'Bill across multiple periods on one consolidated invoice (e.g. delay quarterly, then bill all at once). Anchor REQ-264.',
+      reach:'2', upmarket:'5', diff:'4', cost:'2',
+      engReviewer:'', totalAcv:'$100K',
+      merchants:[
+        {n:'Petra Funds Group', acv:'$100K'}
+      ]
+    },
+    {
+      id:uid++, name:'J. Redesign Customer Billing Terms / Revenue page',
+      desc:'Deprecate legacy Billing Terms page + rebuild Revenue view; includes Invoice Preview (list/preview the invoices a contract generates). Unblocks "finalized contracts".',
+      reach:'4', upmarket:'2', diff:'4', cost:'1',
+      engReviewer:'', totalAcv:'', merchants:[]
+    },
+  ];
+  render();
+}
+
+restore();
+if(features.length===0){ loadExample(); } else { render(); }
+</script>
+</body>
+</html>
